@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MDCAT JUNOON BATCH | Examify.pk</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: #f0f4f8;
+            overflow-x: hidden;
+        }
+
+        .page-transition {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card-inner {
+            transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transform-style: preserve-3d;
+        }
+
+        .is-flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            backface-visibility: hidden;
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2.5rem;
+            border-radius: 1.5rem;
+            box-shadow: 0 15px 35px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        .card-front {
+            background: white;
+            border: 2px solid #f1f5f9;
+        }
+
+        .card-back {
+            transform: rotateY(180deg);
+            background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+            color: white;
+        }
+
+        .hidden-content { display: none !important; }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <!-- Screen 1: Access Gate -->
+    <div id="gate-screen" class="min-h-screen flex items-center justify-center p-6 page-transition">
+        <div class="max-w-md w-full bg-white rounded-[2.5rem] shadow-2xl p-10 text-center border border-slate-100">
+            <div id="logo-trigger" class="cursor-pointer select-none">
+                <h1 class="text-4xl font-extrabold text-blue-600 mb-1 tracking-tighter">EXAMIFY.PK</h1>
+                <div class="h-1 w-12 bg-blue-600 mx-auto rounded-full mb-4"></div>
+            </div>
+            <h2 class="text-lg font-bold text-slate-700 mb-8 uppercase tracking-widest">MDCAT JUNOON BATCH</h2>
+            
+            <div class="space-y-6">
+                <div class="relative">
+                    <input type="text" id="access-code" placeholder="ENTER JUNOON CODE" 
+                           class="w-full px-6 py-5 rounded-2xl bg-slate-50 border-2 border-transparent focus:border-blue-500 focus:bg-white focus:outline-none text-center text-xl font-black uppercase tracking-[0.2em] transition-all">
+                </div>
+                
+                <button onclick="unlockContent()" 
+                        class="w-full bg-blue-600 hover:bg-blue-700 text-white font-extrabold py-5 rounded-2xl shadow-xl shadow-blue-200 transform active:scale-95 transition-all text-lg flex items-center justify-center gap-2">
+                    <span>ACCESS FLASHCARDS</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M9 5l7 7-7 7" />
+                    </svg>
+                </button>
+                
+                <p id="error-msg" class="text-red-500 font-bold text-sm hidden">Invalid Access Code! Please check your enrollment list.</p>
+            </div>
+
+            <p class="mt-10 text-slate-400 text-xs font-semibold uppercase tracking-widest">HOMEOSTASIS • MDCAT Biology</p>
+        </div>
+    </div>
+
+    <!-- Screen 2: Flashcard Workspace -->
+    <div id="main-app" class="hidden min-h-screen flex flex-col p-4 md:p-8 max-w-4xl mx-auto page-transition">
+        <header class="flex flex-col md:flex-row justify-between items-center gap-4 mb-8">
+            <div class="text-center md:text-left">
+                <h1 class="text-2xl font-black text-blue-600 tracking-tighter">EXAMIFY.PK</h1>
+                <p class="text-xs font-bold text-slate-500 uppercase tracking-widest">MDCAT Junoon Batch</p>
+            </div>
+            
+            <div class="bg-white px-6 py-3 rounded-2xl shadow-sm flex items-center gap-4 border border-slate-100">
+                <div class="text-right">
+                    <p class="text-[10px] font-bold text-slate-400 uppercase">Preparation Level</p>
+                    <p id="progress-text" class="text-sm font-black text-blue-600">Card 1 / 25</p>
+                </div>
+                <div class="w-24 h-3 bg-slate-100 rounded-full overflow-hidden">
+                    <div id="progress-bar" class="h-full bg-blue-600 transition-all duration-500" style="width: 4%"></div>
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-grow flex flex-col items-center justify-center">
+            <div id="flashcard" class="relative w-full max-w-xl aspect-[4/3] md:aspect-[16/10] cursor-pointer" onclick="toggleFlip()">
+                <div class="card-inner relative w-full h-full">
+                    <div class="card-face card-front">
+                        <p id="q-text" class="text-xl md:text-2xl font-bold text-slate-800 leading-relaxed text-center"></p>
+                    </div>
+                    <div class="card-face card-back">
+                        <p id="a-text" class="text-lg md:text-xl font-medium leading-relaxed text-center"></p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="w-full max-w-xl mt-10 grid grid-cols-2 gap-4">
+                <button onclick="changeCard(-1)" class="py-5 rounded-2xl bg-white border-2 border-slate-200 text-slate-600 font-bold hover:bg-slate-50 active:scale-95 transition-all flex items-center justify-center gap-2">
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M15 19l-7-7 7-7"/></svg>
+                    PREVIOUS
+                </button>
+                <button onclick="changeCard(1)" class="py-5 rounded-2xl bg-blue-600 text-white font-bold shadow-xl shadow-blue-100 hover:bg-blue-700 active:scale-95 transition-all flex items-center justify-center gap-2">
+                    NEXT
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M9 5l7 7-7 7"/></svg>
+                </button>
+            </div>
+            <p class="mt-6 text-slate-400 font-medium animate-pulse">Tap the card to reveal the secret</p>
+        </main>
+
+        <footer class="mt-12 py-6 border-t border-slate-200 text-center">
+            <p class="text-[10px] font-bold text-slate-400 tracking-[0.2em]">© EXAMIFY.PK - MDCAT PREP <span id="current-year"></span></p>
+        </footer>
+    </div>
+
+    <!-- Motivational Easter Egg Modal -->
+    <div id="egg-modal" class="fixed inset-0 bg-blue-900/90 backdrop-blur-md hidden items-center justify-center z-50 p-6">
+        <div class="bg-white rounded-[3rem] p-10 max-w-sm w-full text-center shadow-2xl scale-0 transition-transform duration-500" id="egg-content">
+            <div class="w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                <span class="text-4xl">🩺</span>
+            </div>
+            <h3 id="egg-title" class="text-2xl font-black text-blue-600 mb-4 uppercase tracking-tighter">Future Doctor!</h3>
+            <p id="egg-message" class="text-slate-600 font-medium leading-relaxed mb-8 italic"></p>
+            <button onclick="closeEgg()" class="w-full bg-blue-600 text-white font-bold py-4 rounded-2xl shadow-lg">KEEP STUDYING</button>
+        </div>
+    </div>
+
+    <script>
+        const VALID_CODES = [
+            "JUNOON-0010", "JUNOON-0020", "JUNOON-0030", "JUNOON-0040", "JUNOON-0050",
+            "JUNOON-0060", "JUNOON-0070", "JUNOON-0080", "JUNOON-0090", "JUNOON-0100",
+            "JUNOON-0110", "JUNOON-0120", "JUNOON-0130", "JUNOON-0140", "JUNOON-0150"
+        ];
+        
+        let currentIndex = 0;
+        let eggClicks = 0;
+
+        document.getElementById('current-year').innerText = new Date().getFullYear();
+
+        const cards = [
+            { f: "Name the major organs of the Urinary System.", b: "1. A pair of Kidneys\n2. A pair of Ureters\n3. Urinary Bladder\n4. Urethra" },
+            { f: "What is the structural and functional unit of the kidney?", b: "The Nephron." },
+            { f: "Define Glomerular Filtration.", b: "The first step in urine formation where blood pressure forces water and solutes out of the glomerular capillaries into the Bowman's capsule." },
+            { f: "What is Selective Re-absorption?", b: "The process where useful substances (glucose, amino acids, ions, water) are taken back from the filtrate into the peritubular capillaries." },
+            { f: "Explain Tubular Secretion.", b: "The active movement of substances (H+ ions, creatinine, drugs) from the blood into the renal tubule to maintain pH and clear waste." },
+            { f: "How does the kidney function in Excretion?", b: "By filtering and removing nitrogenous wastes like urea, uric acid, and creatinine from the blood." },
+            { f: "How does the kidney function in Osmoregulation?", b: "By regulating the volume and concentration of urine based on body water levels (via ADH and Aldosterone)." },
+            { f: "Glomerular Capillaries vs. Peritubular Capillaries?", b: "Glomerular: High pressure, specialized for filtration.\nPeritubular: Low pressure, specialized for re-absorption and secretion." },
+            { f: "What are the common causes of Kidney Stones?", b: "High levels of calcium (Hypercalcemia), oxalate, or uric acid in urine; low water intake; and chronic UTIs." },
+            { f: "Name two treatments for Kidney Stones.", b: "1. Lithotripsy (shock waves to break stones)\n2. Surgical removal (Ureteroscopy or Percutaneous nephrolithotomy)" },
+            { f: "List common causes of Kidney Failure.", b: "Chronic Hypertension, Diabetes Mellitus, long-term use of certain drugs, and severe infections." },
+            { f: "Define Thermoregulation.", b: "The maintenance of internal body temperature within a narrow range despite changes in the external environment." },
+            { f: "Why is Thermoregulation needed?", b: "To maintain optimal conditions for enzyme activity and cellular metabolic processes." },
+            { f: "List various nitrogenous compounds excreted by humans.", b: "1. Urea (Primary)\n2. Uric Acid\n3. Creatinine\n4. Ammonia (Trace amounts)" },
+            { f: "What is the role of the Renal Cortex?", b: "The outer region of the kidney where filtration (Glomeruli) primarily occurs." },
+            { f: "What is the role of the Renal Medulla?", b: "The inner region consisting of renal pyramids; involved in urine concentration." },
+            { f: "Function of the Loop of Henle?", b: "Establishes an osmotic gradient in the medulla to facilitate water re-absorption." },
+            { f: "Where does most re-absorption occur?", b: "The Proximal Convoluted Tubule (PCT)." },
+            { f: "Difference between Cortical and Juxtamedullary nephrons?", b: "Cortical: Short loops, mostly in cortex.\nJuxtamedullary: Long loops, deep into medulla, crucial for water conservation." },
+            { f: "Role of ADH in the kidney?", b: "Increases the permeability of Distal Tubules and Collecting Ducts to water, producing concentrated urine." },
+            { f: "How do humans adapt to cold environments?", b: "Vasoconstriction (reducing blood flow to skin) and shivering thermogenesis." },
+            { f: "How do humans adapt to hot environments?", b: "Vasodilation (increasing blood flow to skin) and evaporative cooling (sweating)." },
+            { f: "What is the 'Counter-current Multiplier'?", b: "The process by which the Loop of Henle creates a salt gradient in the medulla to concentrate urine." },
+            { f: "Effect of Aldosterone on the kidney?", b: "Promotes the re-absorption of Sodium (Na+) and secretion of Potassium (K+) in distal tubules." },
+            { f: "What is Dialysis?", b: "An artificial method of filtering blood (removing waste/excess water) when kidneys fail." }
+        ];
+
+        function unlockContent() {
+            const input = document.getElementById('access-code').value.trim().toUpperCase();
+            if (VALID_CODES.includes(input)) {
+                document.getElementById('gate-screen').classList.add('hidden');
+                document.getElementById('main-app').classList.remove('hidden');
+                renderCard();
+            } else {
+                const err = document.getElementById('error-msg');
+                err.classList.remove('hidden');
+                setTimeout(() => err.classList.add('hidden'), 3000);
+            }
+        }
+
+        function renderCard() {
+            const card = document.getElementById('flashcard');
+            card.classList.remove('is-flipped');
+            
+            document.getElementById('q-text').innerText = cards[currentIndex].f;
+            document.getElementById('a-text').innerText = cards[currentIndex].b;
+            
+            document.getElementById('progress-text').innerText = `Card ${currentIndex + 1} / ${cards.length}`;
+            document.getElementById('progress-bar').style.width = `${((currentIndex + 1) / cards.length) * 100}%`;
+        }
+
+        function toggleFlip() {
+            document.getElementById('flashcard').classList.toggle('is-flipped');
+        }
+
+        function changeCard(dir) {
+            if (currentIndex === cards.length - 1 && dir === 1) {
+                triggerReward("Homeostasis Mastered!", "You have finished the Homeostasis & Kidney deck! Your understanding of Renal Physiology is top-notch. Keep that Junoon high!");
+                currentIndex = 0; 
+            } else {
+                currentIndex = (currentIndex + dir + cards.length) % cards.length;
+            }
+            renderCard();
+        }
+
+        function triggerReward(title, message) {
+            confetti({
+                particleCount: 300,
+                spread: 120,
+                origin: { y: 0.6 },
+                colors: ['#2563eb', '#ffffff', '#60a5fa']
+            });
+
+            document.getElementById('egg-title').innerText = title;
+            document.getElementById('egg-message').innerText = message;
+
+            const modal = document.getElementById('egg-modal');
+            const content = document.getElementById('egg-content');
+            modal.classList.replace('hidden', 'flex');
+            setTimeout(() => content.classList.add('scale-100'), 10);
+        }
+
+        document.getElementById('logo-trigger').addEventListener('click', () => {
+            eggClicks++;
+            if (eggClicks === 7) {
+                triggerReward("Secret Strategy Unlocked!", "\"A doctor's primary goal is to maintain the body's internal balance—just like Homeostasis.\" You are destined for great things!");
+                eggClicks = 0;
+            }
+        });
+
+        function closeEgg() {
+            const content = document.getElementById('egg-content');
+            content.classList.remove('scale-100');
+            setTimeout(() => {
+                document.getElementById('egg-modal').classList.replace('flex', 'hidden');
+            }, 300);
+        }
+
+        document.getElementById('access-code').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') unlockContent();
+        });
+    </script>
+</body>
+</html>
